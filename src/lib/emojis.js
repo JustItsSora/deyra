@@ -59,9 +59,20 @@ function reload() {
     return loadCache();
 }
 
+/**
+ * Claves del catálogo que el cache todavía no conoce.
+ * El arranque lo usa para decidir si hay que sincronizar emojis.
+ * @param {string[]} keys
+ * @returns {string[]}
+ */
+function missing(keys) {
+    const data = loadCache();
+    return (keys || []).filter(key => !data[key]);
+}
+
 /** true si ya se subieron los emojis (el cache tiene al menos una entrada). */
 function isConfigured() {
     return Object.keys(loadCache()).length > 0;
 }
 
-module.exports = { emoji, reload, isConfigured };
+module.exports = { emoji, reload, missing, isConfigured };

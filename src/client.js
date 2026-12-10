@@ -85,6 +85,11 @@ async function bootstrap() {
         console.warn('[boot] Los emojis de aplicación aún no se han subido. Corre `npm run emojis:upload` y reinicia para usar los emojis reales de Deyra (mientras tanto se usan emojis unicode de reemplazo).');
     }
 
+    // Si el cache no conoce alguna clave del catálogo (emoji nuevo agregado al
+    // pack), se sube sola en segundo plano y se recarga sin reiniciar. No
+    // bloquea el arranque: si falla, se sigue con los unicode de reemplazo.
+    require('./lib/emojiSync').syncEmojisInBackground();
+
     // --- 3. DB ---
     try {
         await dbReady;

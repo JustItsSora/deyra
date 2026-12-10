@@ -70,9 +70,23 @@ function missing(keys) {
     return (keys || []).filter(key => !data[key]);
 }
 
+/**
+ * Claves cuyo emoji en el cache ya no coincide con el nombre del catálogo.
+ * Pasa cuando un emoji se rediseña y se sube con otro nombre: el ID viejo
+ * sigue en el cache y hay que resincronizar.
+ * @param {{key: string, name: string}[]} entries
+ * @returns {string[]}
+ */
+function stale(entries) {
+    const data = loadCache();
+    return (entries || [])
+        .filter(({ key, name }) => data[key] && data[key].name !== name)
+        .map(({ key }) => key);
+}
+
 /** true si ya se subieron los emojis (el cache tiene al menos una entrada). */
 function isConfigured() {
     return Object.keys(loadCache()).length > 0;
 }
 
-module.exports = { emoji, reload, missing, isConfigured };
+module.exports = { emoji, reload, missing, stale, isConfigured };

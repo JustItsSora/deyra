@@ -43,7 +43,7 @@ const CATALOG = [
     { file: 'blueicons/95178-camera.png', name: 'blue_camera', key: 'CAMERA', animated: false },
     { file: 'blueicons/160505-heath.png', name: 'blue_health', key: 'HEALTH', animated: false },
     { file: 'blueicons/255998-ac.png', name: 'blue_ac', key: 'AC', animated: false },
-    { file: 'blueicons/music.png', name: 'blue_music', key: 'MUSIC', animated: false },
+    { file: 'blueicons/music.png', name: 'blue_music_v2', key: 'MUSIC', animated: false },
 
     // ---------- Pack: ticks (confirmación / estado, estático + animado) ----------
     { file: 'ticks/495202-green-tick.png', name: 'tick_green', key: 'TICK_GREEN', animated: false },

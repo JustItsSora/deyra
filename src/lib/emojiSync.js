@@ -28,11 +28,14 @@ let running = false;
 function syncEmojisInBackground() {
     if (running) return;
 
-    const missing = emojis.missing([...new Set(CATALOG.map(e => e.key))]);
-    if (missing.length === 0) return;
+    const entries = [...new Map(CATALOG.map(e => [e.key, e])).values()];
+    const missing = emojis.missing(entries.map(e => e.key));
+    const stale = emojis.stale(entries);
+    const pending = [...new Set([...missing, ...stale])];
+    if (pending.length === 0) return;
 
     running = true;
-    console.log(`[emojis] Faltan ${missing.length} emoji(s) en el cache (${missing.join(', ')}). Sincronizando en segundo plano...`);
+    console.log(`[emojis] Faltan o están desactualizados ${pending.length} emoji(s) en el cache (${pending.join(', ')}). Sincronizando en segundo plano...`);
 
     const child = spawn(process.execPath, [SCRIPT], {
         cwd: ROOT,

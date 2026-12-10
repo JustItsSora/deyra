@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { parseJson } = require('../../lib/safeJson');
 const { reply, isSlash } = require('../../lib/reply');
 const { infoPanel, errorPanel } = require('../../lib/panel');
 const { Giveaway } = require('../../data/models');
@@ -22,8 +23,8 @@ module.exports = {
             return reply(ctx, { ...errorPanel('No encontrado', 'No hay un sorteo con ese ID de mensaje.'), ephemeral: true });
         }
 
-        const entrants = JSON.parse(giveaway.entrants || '[]');
-        const winners = JSON.parse(giveaway.winners || '[]');
+        const entrants = parseJson(giveaway.entrants, []);
+        const winners = parseJson(giveaway.winners, []);
 
         const lines = [
             `**Premio:** ${giveaway.prize}`,

@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { parseJson } = require('../../lib/safeJson');
 const { reply, isSlash, getUserId } = require('../../lib/reply');
 const { infoPanel, errorPanel } = require('../../lib/panel');
 const { Economy, ShopItem } = require('../../data/models');
@@ -25,7 +26,7 @@ module.exports = {
             return reply(ctx, infoPanel(`Patrimonio de ${user.username}`, `${formatAmount(0)} — sin actividad económica registrada.`));
         }
 
-        const inventory = JSON.parse(record.inventory || '[]');
+        const inventory = parseJson(record.inventory, []);
         let inventoryValue = 0;
         if (inventory.length > 0) {
             const counts = inventory.reduce((acc, id) => { acc[id] = (acc[id] || 0) + 1; return acc; }, {});

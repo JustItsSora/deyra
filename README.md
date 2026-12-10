@@ -214,6 +214,15 @@ https://discord.com/api/oauth2/authorize?client_id=TU_CLIENT_ID&permissions=8&sc
 
 (`permissions=8` = Administrador, recomendado para que todos los módulos funcionen sin fricción de permisos)
 
+### Usar el bot en DMs y grupos (instalación de usuario)
+
+Además de invitarlo a servidores, Deyra se puede instalar en tu **cuenta** para usarla en el DM con el bot y en **grupos / DMs con otras personas** (contextos `BotDM` y `PrivateChannel` de Discord).
+
+- Solo los comandos marcados con `allowDm: true` en su módulo (por ejemplo `help`, `ping`, `botinfo`, `avatar`, `userinfo`, `uptime`, `invite`) salen fuera de servidores; el resto sigue siendo solo de servidores porque guarda configuración por guild.
+- Los comandos de prefijo (`d!help`) también funcionan en el DM directo con el bot.
+- En contextos privados Discord exige **instalación de usuario**: activá `User Install` en el Developer Portal → *Installation* y usá el link de instalación de usuario (`scope=applications.commands` sin `bot`). Sin ese ajuste, los comandos aparecen solo en servidores aunque el código los declare.
+- La integración se declara en un solo lugar: `commandPayload()` en `src/lib/registerCommands.js` (`integration_types` y `contexts`). Un comando puede pisar el default declarando los suyos en su `SlashCommandBuilder`.
+
 ---
 
 ## Sistema de diseño de los paneles

@@ -25,6 +25,8 @@ module.exports = {
         .setDescription('Muestra la latencia del bot'),
 
     name: 'ping',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: ['latencia', 'pong'],
     category: 'utilidad',
     cooldownMs: 2000,

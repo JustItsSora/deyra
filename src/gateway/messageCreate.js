@@ -77,14 +77,17 @@ async function replyUnknownCommand(message, client, commandName, prefix) {
 }
 
 async function handlePrefixCommand(message, client) {
-    if (!message.guild) return; // comandos de prefijo solo en servidores
-
+    // En DM / grupo no hay guild: se usa el prefijo por defecto del bot.
+    // (Los comandos de prefijo en DMs solo llegan al DM directo con el bot;
+    // en grupos Discord no entrega los mensajes al bot.)
     let prefix = config.PREFIX;
-    try {
-        const guildConfig = await GuildConfig.findOne({ where: { guildId: message.guild.id } });
-        if (guildConfig?.prefix) prefix = guildConfig.prefix;
-    } catch {
-        // si falla la lectura de config, seguimos con el prefijo por defecto
+    if (message.guild) {
+        try {
+            const guildConfig = await GuildConfig.findOne({ where: { guildId: message.guild.id } });
+            if (guildConfig?.prefix) prefix = guildConfig.prefix;
+        } catch {
+            // si falla la lectura de config, seguimos con el prefijo por defecto
+        }
     }
 
     if (!message.content.startsWith(prefix)) return;
@@ -97,7 +100,14 @@ async function handlePrefixCommand(message, client) {
     if (!command) {
         // Antes: silencio total. Si el usuario se equivoca de nombre no tenía
         // forma de saber si era un error de tipeo o el bot estaba roto.
+        // En DM no se responde a un comando desconocido para no spamear.
+        if (!message.guild) return;
         return replyUnknownCommand(message, client, commandName, prefix);
+    }
+
+    // El comando existe pero no está habilitado fuera de servidores.
+    if (!message.guild && !command.allowDm) {
+        return message.reply('Este comando solo se puede usar dentro de un servidor.').catch(() => {});
     }
 
     const userId = message.author.id;

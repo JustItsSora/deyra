@@ -1,4 +1,5 @@
 const { SlashCommandBuilder } = require('discord.js');
+const { parseJson } = require('../../lib/safeJson');
 const { reply } = require('../../lib/reply');
 const { infoPanel } = require('../../lib/panel');
 const { LevelConfig } = require('../../data/models');
@@ -15,7 +16,7 @@ module.exports = {
 
     async execute(ctx) {
         const config = await LevelConfig.findOne({ where: { guildId: ctx.guild.id } });
-        const rewards = config ? JSON.parse(config.roleRewards || '{}') : {};
+        const rewards = config ? parseJson(config.roleRewards, {}) : {};
 
         const entries = Object.entries(rewards).sort((a, b) => Number(a[0]) - Number(b[0]));
         if (entries.length === 0) {

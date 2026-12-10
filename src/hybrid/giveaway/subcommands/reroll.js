@@ -1,4 +1,5 @@
 const { reply, isSlash } = require('../../../lib/reply');
+const { parseJson } = require('../../../lib/safeJson');
 const { successPanel, errorPanel } = require('../../../lib/panel');
 const { Giveaway } = require('../../../data/models');
 const { pickWinners } = require('../../../lib/giveawayUtils');
@@ -14,7 +15,7 @@ module.exports = {
             return reply(ctx, { ...errorPanel('No disponible', 'No hay un sorteo finalizado con ese ID de mensaje.'), ephemeral: true });
         }
 
-        const entrants = JSON.parse(giveaway.entrants || '[]');
+        const entrants = parseJson(giveaway.entrants, []);
         const winners = pickWinners(entrants, giveaway.winnerCount);
         giveaway.winners = JSON.stringify(winners);
         await giveaway.save();

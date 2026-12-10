@@ -9,7 +9,7 @@
 //     con el texto.
 
 const { SlashCommandBuilder, PermissionsBitField, ActivityType } = require('discord.js');
-const { reply, isSlash, getUserId } = require('../../lib/reply');
+const { reply, isSlash, getUserId, getUser } = require('../../lib/reply');
 const ui = require('../../lib/ui');
 
 const ACTIVITY = {
@@ -36,6 +36,8 @@ module.exports = {
         .addUserOption(o => o.setName('usuario').setDescription('Usuario a consultar').setRequired(false)),
 
     name: 'userinfo',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: ['ui', 'user', 'whois'],
     category: 'utilidad',
     cooldownMs: 2000,
@@ -43,6 +45,36 @@ module.exports = {
     async execute(ctx, args = []) {
         const rawUser = isSlash(ctx) ? ctx.options.getUser('usuario') : (args[0] ? ctx.client.users.fetch(args[0].replace(/[<@!>]/g, '')).catch(() => null) : null);
         const userId = rawUser?.id || getUserId(ctx);
+
+        // En DM no hay guild ni member: antes esto explotaba en
+        // ctx.guild.members. Se muestra una ficha global con lo que sí existe
+        // (avatar, tag, fecha de creación) en vez de un error.
+        if (!ctx.guild) {
+            const user = rawUser || getUser(ctx);
+            if (!user) {
+                return reply(ctx, ui.error('Usuario inválido', 'No pude encontrar a ese usuario.', { ephemeral: true }));
+            }
+            const created = Math.floor(user.createdTimestamp / 1000);
+            return reply(ctx, ui.payload({
+                category: 'utilidad',
+                kicker: 'Ficha de usuario',
+                title: user.username,
+                icon: user.bot ? '🤖' : '👤',
+                sections: [{
+                    text: [`**${user.tag}**`, `-# <t:${created}:R>`],
+                    accessory: { url: user.displayAvatarURL({ size: 256, extension: 'png' }), description: `Avatar de ${user.username}` },
+                }],
+                stats: [
+                    { label: 'Cuenta creada', value: `<t:${created}:date>`, icon: '📅' },
+                    { label: 'Tipo', value: user.bot ? 'Bot' : 'Humano', icon: '🏷️' },
+                ],
+                grid: [
+                    ['ID', user.id],
+                    ['Servidor', '— (esto es un DM)'],
+                ],
+                callouts: [{ tone: 'muted', text: 'En un servidor este comando muestra además roles, permisos y nivel.' }],
+            }));
+        }
 
         const member = await ctx.guild.members.fetch(userId).catch(() => null);
         if (!member) {
@@ -70,7 +102,7 @@ module.exports = {
         const status = STATUS[member.presence?.status] || STATUS.offline;
         const activity = member.presence?.activities?.[0];
         const activityLine = activity
-            ? `${ACTIVITY[activity.type] || 'hciendo'} ${activity.name}${activity.state ? `: ${activity.state}` : ''}`
+            ? `${ACTIVITY[activity.type] || 'haciendo'} ${activity.name}${activity.state ? `: ${activity.state}` : ''}`
             : null;
 
         const avatar = user.displayAvatarURL({ size: 256, extension: 'png' });
@@ -93,8 +125,9 @@ module.exports = {
             grid: [
                 ['ID', user.id],
                 ['Apodo', member.nickname || '—'],
-                ['Se unió', `<t:${Math.floor(member.joinedTimestamp / 1000)}:F>`],
-                ['Tiempo en el server', ui.duration(Date.now() - member.joinedTimestamp)],
+                // joinedTimestamp puede faltar (miembro parcial): restarlo daba NaN.
+                ['Se unió', member.joinedTimestamp ? `<t:${Math.floor(member.joinedTimestamp / 1000)}:F>` : '—'],
+                ['Tiempo en el server', member.joinedTimestamp ? ui.duration(Date.now() - member.joinedTimestamp) : '—'],
                 ['Tipo', user.bot ? 'Bot' : 'Humano'],
             ],
             lists: roles.length ? [{

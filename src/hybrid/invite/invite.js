@@ -8,6 +8,8 @@ module.exports = {
         .setDescription('Obtén el enlace de invitación de Deyra'),
 
     name: 'invite',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: ['invitar'],
     category: 'utilidad',
     cooldownMs: 3000,

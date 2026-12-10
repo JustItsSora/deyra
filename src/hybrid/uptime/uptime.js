@@ -8,6 +8,8 @@ module.exports = {
         .setDescription('Muestra cuánto tiempo lleva Deyra en línea'),
 
     name: 'uptime',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: [],
     category: 'utilidad',
     cooldownMs: 3000,

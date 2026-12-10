@@ -18,6 +18,32 @@ const config = require('../config');
 
 const HASH_FILE = path.join(__dirname, '..', '..', '.commandHash');
 
+// ── Dónde puede usarse cada comando ─────────────────────────────────────────
+//
+// Discord distingue dos ejes por comando (ver Integration Types and Interaction
+// Contexts en la docs de la API):
+//   · integration_types: 0 = Guild Install (el bot está en el servidor),
+//                        1 = User Install (el usuario instaló la app en su cuenta).
+//   · contexts:          0 = Guild (servidores), 1 = BotDM (DM con el bot),
+//                        2 = PrivateChannel (grupos y DMs con otras personas;
+//                        solo tiene sentido con User Install).
+//
+// Por defecto un comando queda SOLO en servidores. Un comando se marca con
+// `allowDm: true` en su módulo y entonces puede usarse en todos lados. Se
+// decide acá, en un solo lugar, en vez de tocar los 500+ archivos de comandos.
+const GUILD_ONLY_CONTEXTS = { integration_types: [0], contexts: [0] };
+const EVERYWHERE_CONTEXTS = { integration_types: [0, 1], contexts: [0, 1, 2] };
+
+/**
+ * JSON final que se manda a la API para un comando.
+ * Si el comando ya declaró contexts/integration_types propios, se respetan.
+ */
+function commandPayload(command) {
+    const json = command.data.toJSON();
+    if (json.integration_types || json.contexts) return json;
+    return { ...json, ...(command.allowDm ? EVERYWHERE_CONTEXTS : GUILD_ONLY_CONTEXTS) };
+}
+
 function computeHash(commandsData) {
     const serialized = JSON.stringify(commandsData);
     return crypto.createHash('sha256').update(serialized).digest('hex');
@@ -130,9 +156,12 @@ function selectCommandsToRegister(client) {
 
 async function putCommands(rest, body) {
     if (config.DEV_GUILD_ID) {
+        // contexts/integration_types solo aplican a comandos GLOBALES.
+        // En comandos de un servidor (DEV_GUILD_ID) se mandan sin esos campos.
+        const guildBody = body.map(({ contexts, integration_types, ...command }) => command);
         return rest.put(
             Routes.applicationGuildCommands(config.CLIENT_ID, config.DEV_GUILD_ID),
-            { body },
+            { body: guildBody },
         );
     }
     return rest.put(
@@ -143,7 +172,7 @@ async function putCommands(rest, body) {
 
 async function registerCommands(client) {
     const { toRegister, dropped } = selectCommandsToRegister(client);
-    const commandsData = toRegister.map(c => c.data.toJSON());
+    const commandsData = toRegister.map(commandPayload);
 
     // El hash se calcula sobre TODO el set (incluyendo lo recortado) más el
     // límite/orden de prioridad, para que cualquier cambio relevante
@@ -199,7 +228,7 @@ async function registerCommands(client) {
                 'Reintentando con la mitad de mayor prioridad...',
             );
             const half = toRegister.slice(0, Math.floor(toRegister.length / 2));
-            const halfData = half.map(c => c.data.toJSON());
+            const halfData = half.map(commandPayload);
             try {
                 await putCommands(rest, halfData);
                 console.log(`[commands] ${halfData.length} comandos registrados tras el reintento.`);
@@ -215,4 +244,4 @@ async function registerCommands(client) {
     }
 }
 
-module.exports = { registerCommands, selectCommandsToRegister, putCommands };
+module.exports = { registerCommands, selectCommandsToRegister, putCommands, commandPayload };

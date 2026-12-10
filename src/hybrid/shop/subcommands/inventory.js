@@ -1,4 +1,5 @@
 const { reply, isSlash, getUserId } = require('../../../lib/reply');
+const { parseJson } = require('../../../lib/safeJson');
 const { infoPanel } = require('../../../lib/panel');
 const { ShopItem } = require('../../../data/models');
 const { getBalance } = require('../../../lib/economyUtils');
@@ -10,7 +11,7 @@ module.exports = {
         if (!user) return reply(ctx, { content: 'No pude encontrar a ese usuario.', ephemeral: true });
 
         const record = await getBalance(ctx.guild.id, userId);
-        const inventory = JSON.parse(record.inventory || '[]');
+        const inventory = parseJson(record.inventory, []);
 
         if (inventory.length === 0) {
             return reply(ctx, infoPanel(`Inventario de ${user.username}`, 'No tiene artículos.'));

@@ -27,6 +27,8 @@ module.exports = {
             )),
 
     name: 'avatar',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: ['pfp', 'avatargenerator'],
     category: 'diversión',
     cooldownMs: 3000,

@@ -46,6 +46,31 @@ function paginationRow(category, page, totalPages) {
 }
 
 /**
+ * Filas "comando → descripción" en bloque monoespaciado.
+ * Compartido por las páginas de categoría y las de búsqueda.
+ * @param {any[]} pageCommands
+ * @returns {string}
+ */
+function renderCommandRows(pageCommands) {
+    // Dos columnas: comando a la izquierda, descripción a la derecha.
+    // El ancho de la columna izquierda se calcula con el nombre más largo
+    // de la página, no con un número fijo, así no queda ni un hueco
+    // enorme ni un nombre cortado.
+    const nameW = Math.max(
+        ...pageCommands.map(c => text.width(`/${c.data.name}`.replace('\u200b', ''))),
+    );
+    const descMax = Math.max(18, 44 - nameW);
+
+    const rows = pageCommands.map((cmd) => {
+        const name = text.pad(text.truncate(`/${cmd.data.name}`, nameW), nameW);
+        const desc = text.truncate(cmd.data.description || 'Sin descripción.', descMax);
+        return `${name}  ${desc}`;
+    });
+
+    return text.code(rows.join('\n'));
+}
+
+/**
  * Arma la página de una categoría.
  * @param {Record<string, any[]>} byCategory
  * @param {string[]} categories
@@ -80,22 +105,7 @@ function buildCategoryPage(byCategory, categories, category, page = 0, { query }
             new TextDisplayBuilder().setContent('No hay comandos en esta categoría todavía.'),
         );
     } else {
-        // Dos columnas: comando a la izquierda, descripción a la derecha.
-        // El ancho de la columna izquierda se calcula con el nombre más largo
-        // de la página, no con un número fijo, así no queda ni un hueco
-        // enorme ni un nombre cortado.
-        const nameW = Math.max(
-            ...pageCommands.map(c => text.width(`/${c.data.name}`.replace('\u200b', ''))),
-        );
-        const descMax = Math.max(18, 44 - nameW);
-
-        const rows = pageCommands.map((cmd) => {
-            const name = text.pad(text.truncate(`/${cmd.data.name}`, nameW), nameW);
-            const desc = text.truncate(cmd.data.description || 'Sin descripción.', descMax);
-            return `${name}  ${desc}`;
-        });
-
-        container.addTextDisplayComponents(new TextDisplayBuilder().setContent(text.code(rows.join('\n'))));
+        container.addTextDisplayComponents(new TextDisplayBuilder().setContent(renderCommandRows(pageCommands)));
 
         // Los comandos que son solo prefijo (no entran en el registro de slash
         // por el límite de Discord) se marcan, porque si no el usuario tipea
@@ -124,4 +134,107 @@ function buildCategoryPage(byCategory, categories, category, page = 0, { query }
     return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
-module.exports = { CATEGORY_LABELS, buildCategoryPage, COMMANDS_PER_PAGE };
+// ── Búsqueda ───────────────────────────────────────────────────────────────
+
+/** Normaliza para comparar: minúsculas y sin acentos ("música" = "musica"). */
+function normalize(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+
+/**
+ * Busca comandos por nombre, alias o descripción, con puntaje para que el
+ * nombre exacto salga primero y las coincidencias en la descripción al final.
+ *
+ * @param {Iterable<any>} commands
+ * @param {string} query
+ * @returns {any[]} comandos ordenados por relevancia
+ */
+function searchCommands(commands, query) {
+    const q = normalize(query).trim();
+    if (!q) return [];
+
+    const scored = [];
+    for (const cmd of commands) {
+        const name = normalize(cmd.data.name);
+        const desc = normalize(cmd.data.description || '');
+        const aliases = (cmd.aliases || []).map(normalize);
+
+        let score = 0;
+        if (name === q) score = 100;
+        else if (aliases.includes(q)) score = 90;
+        else if (name.startsWith(q)) score = 80;
+        else if (name.includes(q)) score = 60;
+        else if (aliases.some(a => a.startsWith(q))) score = 50;
+        else if (aliases.some(a => a.includes(q))) score = 40;
+        else if (desc.includes(q)) score = 20;
+
+        if (score) scored.push({ cmd, score });
+    }
+
+    return scored
+        .sort((a, b) => b.score - a.score || a.cmd.data.name.localeCompare(b.cmd.data.name))
+        .map(s => s.cmd);
+}
+
+function searchPaginationRow(query, page, totalPages) {
+    // customId: help_search_<página>_<query codificada>. La query se recorta
+    // porque un customId no puede pasar de 100 caracteres.
+    const q = encodeURIComponent(query).slice(0, 60);
+    return new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`help_search_${page - 1}_${q}`).setLabel('◀').setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+        new ButtonBuilder().setCustomId(`help_search_${page}_${q}`).setLabel(`${page + 1}/${totalPages}`).setStyle(ButtonStyle.Secondary).setDisabled(true),
+        new ButtonBuilder().setCustomId(`help_search_${page + 1}_${q}`).setLabel('▶').setStyle(ButtonStyle.Secondary).setDisabled(page >= totalPages - 1),
+    );
+}
+
+/**
+ * Página de resultados de búsqueda.
+ * @param {any[]} results comandos ya ordenados por relevancia
+ * @param {string} query
+ * @param {number} [page]
+ * @param {{categories?: string[]}} [opts]
+ * @returns {{components: ContainerBuilder[], flags: number}}
+ */
+function buildSearchPage(results, query, page = 0, { categories } = {}) {
+    const totalPages = Math.max(1, Math.ceil(results.length / COMMANDS_PER_PAGE));
+    const safePage = Math.min(Math.max(page, 0), totalPages - 1);
+    const start = safePage * COMMANDS_PER_PAGE;
+    const pageCommands = results.slice(start, start + COMMANDS_PER_PAGE);
+
+    const container = new ContainerBuilder().setAccentColor(theme.accentFor({ category: 'utilidad' }));
+
+    container.addTextDisplayComponents(
+        new TextDisplayBuilder().setContent(`## 🔎 Búsqueda: «${text.truncate(query, 40)}»`),
+    );
+    container.addSeparatorComponents(
+        new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true),
+    );
+
+    if (!pageCommands.length) {
+        container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+            'No encontré comandos que coincidan.\nProbá con otra palabra, o elegí una categoría en el menú de abajo.',
+        ));
+    } else {
+        container.addTextDisplayComponents(new TextDisplayBuilder().setContent(renderCommandRows(pageCommands)));
+    }
+
+    container.addSeparatorComponents(
+        new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true),
+    );
+    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(
+        results.length
+            ? `-# ${results.length} resultado${results.length === 1 ? '' : 's'} · ${start + 1}-${Math.min(start + COMMANDS_PER_PAGE, results.length)} de ${results.length}`
+            : '-# 0 resultados',
+    ));
+
+    if (totalPages > 1) {
+        container.addActionRowComponents(searchPaginationRow(query, safePage, totalPages));
+    }
+    if (categories?.length) {
+        container.addActionRowComponents(categorySelectRow(categories, null));
+    }
+
+    return { components: [container], flags: MessageFlags.IsComponentsV2 };
+}
+
+module.exports = { CATEGORY_LABELS, buildCategoryPage, buildSearchPage, searchCommands, COMMANDS_PER_PAGE };

@@ -24,6 +24,8 @@ module.exports = {
         .setDescription(`Muestra información sobre ${config.BOT_NAME}`),
 
     name: 'botinfo',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: ['about', 'info'],
     category: 'utilidad',
     cooldownMs: 3000,

@@ -1,4 +1,5 @@
 const { reply, isSlash, getUserId } = require('../../../lib/reply');
+const { parseJson } = require('../../../lib/safeJson');
 const { successPanel, errorPanel } = require('../../../lib/panel');
 const { getBalance } = require('../../../lib/economyUtils');
 const { ShopItem } = require('../../../data/models');
@@ -23,7 +24,7 @@ module.exports = {
         }
 
         const sender = await getBalance(ctx.guild.id, senderId);
-        const senderInventory = JSON.parse(sender.inventory || '[]');
+        const senderInventory = parseJson(sender.inventory, []);
         const idx = senderInventory.indexOf(itemId);
 
         if (idx === -1) {
@@ -35,7 +36,7 @@ module.exports = {
         await sender.save();
 
         const receiver = await getBalance(ctx.guild.id, targetId);
-        const receiverInventory = JSON.parse(receiver.inventory || '[]');
+        const receiverInventory = parseJson(receiver.inventory, []);
         receiverInventory.push(itemId);
         receiver.inventory = JSON.stringify(receiverInventory);
         await receiver.save();

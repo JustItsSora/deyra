@@ -4,10 +4,11 @@
 
 const {
     SlashCommandBuilder, StringSelectMenuBuilder, ActionRowBuilder,
+    ButtonBuilder, ButtonStyle,
 } = require('discord.js');
 const { reply, isSlash } = require('../../lib/reply');
 const config = require('../../config');
-const { CATEGORY_LABELS, buildCategoryPage } = require('../../lib/helpView');
+const { CATEGORY_LABELS, buildCategoryPage, buildSearchPage, searchCommands } = require('../../lib/helpView');
 const ui = require('../../lib/ui');
 
 module.exports = {
@@ -17,23 +18,39 @@ module.exports = {
         .addStringOption((o) => o.setName('categoria').setDescription('Filtra directamente por categoría').setRequired(false)),
 
     name: 'help',
+    // Puede usarse en DM y en grupos (ver registerCommands: contexts).
+    allowDm: true,
     aliases: ['ayuda', 'comandos'],
     category: 'utilidad',
     cooldownMs: 3000,
 
     // Autocompletado de categorías con acentos: /help música y /help musica
-    // deberían llevar al mismo lado.
+    // deberían llevar al mismo lado. Además sugiere comandos por nombre/alias,
+    // para que /help ping encuentre ping sin tener que saber su categoría.
     async autocomplete(interaction) {
         const focused = interaction.options.getFocused();
         const raw = String(focused || '').toLowerCase();
         const normalize = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
-        const options = Object.keys(CATEGORY_LABELS)
+        const categoryOptions = Object.keys(CATEGORY_LABELS)
             .filter((cat) => !raw
                 || normalize(cat).includes(normalize(raw))
                 || normalize(CATEGORY_LABELS[cat]).includes(normalize(raw)))
-            .slice(0, 25)
-            .map((cat) => ({ name: CATEGORY_LABELS[cat], value: cat }));
+            .map((cat) => ({ name: `📂 ${CATEGORY_LABELS[cat]}`, value: cat }));
+
+        const commandOptions = raw
+            ? searchCommands(interaction.client.commands.values(), focused)
+                .slice(0, 10)
+                .map((cmd) => ({
+                    name: `/${cmd.data.name} — ${cmd.data.description || 'comando'}`.slice(0, 100),
+                    value: cmd.data.name,
+                }))
+            : [];
+
+        const seen = new Set();
+        const options = [...categoryOptions, ...commandOptions]
+            .filter((o) => (seen.has(o.value) ? false : seen.add(o.value)))
+            .slice(0, 25);
 
         await interaction.respond(options).catch(() => {});
     },
@@ -60,10 +77,18 @@ module.exports = {
             if (match) {
                 return reply(ctx, buildCategoryPage(byCategory, categories, match, 0));
             }
+
+            // No era una categoría: se busca por nombre, alias o descripción.
+            // Con 500+ comandos, acordarse de la categoría es lo raro.
+            const results = searchCommands(client.commands.values(), requestedCategory);
+            if (results.length) {
+                return reply(ctx, buildSearchPage(results, requestedCategory, 0, { categories }));
+            }
+
             return reply(ctx, ui.empty(
-                'Categoría desconocida',
-                `No tengo una categoría llamada **${ui.truncate(requestedCategory, 40)}**.`,
-                { hint: `Disponibles: ${categories.join(', ')}` },
+                'Sin resultados',
+                `No encontré ninguna categoría ni comando para **${ui.truncate(requestedCategory, 40)}**.`,
+                { hint: `Probá con otra palabra. Categorías disponibles: ${categories.join(', ')}` },
             ));
         }
 
@@ -88,13 +113,14 @@ module.exports = {
             icon: '📖',
             description: [
                 `Tengo **${totalCommands}** comandos en **${categories.length}** categorías.`,
-                'Elegí una categoría abajo para ver la lista con una descripción de cada comando.',
+                'Elegí una categoría abajo, o buscá por nombre con el botón 🔎 (también sirve `/help ping`).',
             ].join('\n'),
             lists: [{
                 title: 'Accesos directos',
                 items: [
                     '`/help categoria:música` — salta directo a esa categoría',
                     '`!help música` — lo mismo, con prefijo',
+                    '`!help ping` — busca comandos por nombre, alias o descripción',
                     '`/help moderación` — acepta también sin acentos',
                 ],
             }],
@@ -103,7 +129,16 @@ module.exports = {
                 tone: 'muted',
                 text: `…y ${bySize.length - 6} categorías más en el menú de abajo.`,
             }] : undefined,
-            rows: [new ActionRowBuilder().addComponents(menu)],
+            rows: [
+                new ActionRowBuilder().addComponents(menu),
+                new ActionRowBuilder().addComponents(
+                    new ButtonBuilder()
+                        .setCustomId('help_search_open')
+                        .setLabel('Buscar comando')
+                        .setEmoji('🔎')
+                        .setStyle(ButtonStyle.Secondary),
+                ),
+            ],
         }));
     },
 };

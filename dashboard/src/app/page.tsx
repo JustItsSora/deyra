@@ -201,7 +201,13 @@ export default async function LandingPage({ searchParams }: { searchParams: Prom
         <div className="inner">
           <span>Deyra — orden para tu servidor.</span>
           <span>No afiliada con Discord Inc. · Hecha en español.</span>
-          <Link href="/dashboard">Abrir el panel</Link>
+          <span>
+            <Link href="/terminos">Términos</Link>
+            {' · '}
+            <Link href="/privacidad">Privacidad</Link>
+            {' · '}
+            <Link href="/dashboard">Abrir el panel</Link>
+          </span>
         </div>
       </footer>
     </>

@@ -19,8 +19,32 @@ const {
 const theme = require('./ui/theme');
 const text = require('./ui/text');
 const config = require('../config');
+const { emoji } = require('./emojis');
 
 const CATEGORY_LABELS = theme.CATEGORY_LABELS;
+
+// Emoji DISEÑADO (Application Emoji) por categoría. Si la app todavía no subió
+// ese emoji, emoji() devuelve el unicode de reemplazo y se ve igual que antes.
+const CATEGORY_EMOJI_KEYS = {
+    'música': 'MUSIC',
+    'moderación': 'SHIELD',
+    'tickets': 'SUPPORT',
+    'diversión': 'WAVE',
+    'owner': 'CROWN',
+};
+
+/** Emoji de la categoría: el diseñado si existe, si no el unicode de la label. */
+function categoryEmoji(category) {
+    const key = CATEGORY_EMOJI_KEYS[category];
+    if (key) return emoji(key);
+    return (CATEGORY_LABELS[category] || '').trim().split(/\s+/)[0] || '📁';
+}
+
+/** Label de la categoría sin el emoji adelante (el emoji va aparte). */
+function categoryLabel(category) {
+    const raw = CATEGORY_LABELS[category] || category;
+    return raw.replace(/^\S+\s+/, '') || raw;
+}
 
 const COMMANDS_PER_PAGE = 9;
 
@@ -29,8 +53,9 @@ function categorySelectRow(categories, selected) {
         .setCustomId('help_category')
         .setPlaceholder('📂 Ver otra categoría')
         .addOptions(categories.slice(0, 25).map((cat) => ({
-            label: CATEGORY_LABELS[cat] || cat,
+            label: categoryLabel(cat),
             value: cat,
+            emoji: categoryEmoji(cat),
             default: cat === selected,
         })));
 
@@ -94,7 +119,7 @@ function buildCategoryPage(byCategory, categories, category, page = 0, { query }
     const container = new ContainerBuilder().setAccentColor(accent);
 
     container.addTextDisplayComponents(
-        new TextDisplayBuilder().setContent(`## ${label}`),
+        new TextDisplayBuilder().setContent(`## ${categoryEmoji(category)} ${categoryLabel(category)}`),
     );
     container.addSeparatorComponents(
         new SeparatorBuilder().setSpacing(SeparatorSpacingSize.Small).setDivider(true),
@@ -237,4 +262,7 @@ function buildSearchPage(results, query, page = 0, { categories } = {}) {
     return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
-module.exports = { CATEGORY_LABELS, buildCategoryPage, buildSearchPage, searchCommands, COMMANDS_PER_PAGE };
+module.exports = {
+    CATEGORY_LABELS, buildCategoryPage, buildSearchPage, searchCommands,
+    categoryEmoji, categoryLabel, COMMANDS_PER_PAGE,
+};

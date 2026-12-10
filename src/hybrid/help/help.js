@@ -8,7 +8,7 @@ const {
 } = require('discord.js');
 const { reply, isSlash } = require('../../lib/reply');
 const config = require('../../config');
-const { CATEGORY_LABELS, buildCategoryPage, buildSearchPage, searchCommands } = require('../../lib/helpView');
+const { CATEGORY_LABELS, buildCategoryPage, buildSearchPage, searchCommands, categoryEmoji, categoryLabel } = require('../../lib/helpView');
 const ui = require('../../lib/ui');
 
 module.exports = {
@@ -101,8 +101,9 @@ module.exports = {
             .setCustomId('help_category')
             .setPlaceholder('📂 Elegí una categoría')
             .addOptions(categories.slice(0, 25).map((cat) => ({
-                label: CATEGORY_LABELS[cat] || cat,
+                label: categoryLabel(cat),
                 value: cat,
+                emoji: categoryEmoji(cat),
                 description: `${byCategory[cat].length} comando${byCategory[cat].length === 1 ? '' : 's'}`,
             })));
 

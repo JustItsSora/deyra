@@ -110,7 +110,24 @@ async function bootstrap() {
     }
 
     // --- 6. Handlers de proceso (antes del login) ---
-    process.on('unhandledRejection', (reason) => {
+    process.on('unhandledRejection', async (reason) => {
+        // Sesión de Lavalink perdida (Lavalink se reinició): el player queda
+        // zombi y cada update de voz rechaza con 404. Se destruye para que
+        // /play o el job de 24/7 lo recreen contra la sesión nueva. Sin esto
+        // el stack de shoukaku se repite en consola para siempre.
+        try {
+            const { isLavalinkSessionError, recoverFromLavalinkSessionLoss } = require('./music/lib/lavalinkRecovery');
+            if (isLavalinkSessionError(reason)) {
+                const { guildId, destroyed } = await recoverFromLavalinkSessionLoss(client, reason);
+                console.warn(
+                    `[music] Sesión de Lavalink perdida${guildId ? ` (servidor ${guildId})` : ''}: ` +
+                    (destroyed ? 'reproductor reiniciado; /play o el 24/7 lo recrean.' : 'no había reproductor que reiniciar.')
+                );
+                return;
+            }
+        } catch (recoveryErr) {
+            console.error('[music] Falló la recuperación de la sesión de Lavalink:', recoveryErr.message);
+        }
         console.error('[process] Unhandled promise rejection:', reason);
     });
     process.on('uncaughtException', (err) => {

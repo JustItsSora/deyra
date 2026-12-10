@@ -167,8 +167,36 @@ function loadMusicManager(client) {
     printError(error.message);
   });
 
-  manager.shoukaku.on('ready', (name) => printSuccess(`Núcleo de Lavalink "${name}" listo.`));
-  manager.shoukaku.on('error', (name, error) => printError(`Núcleo de Lavalink "${name}": ${error}`));
+  // Shoukaku emite 'ready' en CADA reconexión, no solo en el primer boot: con
+  // Lavalink caído y reintentando, la consola se llenaba de "Núcleo listo"
+  // una y otra vez. La primera vez se anuncia como "listo"; las siguientes,
+  // como "reconectado", que es lo que de verdad pasó.
+  const readyNodes = new Set();
+  manager.shoukaku.on('ready', (name) => {
+    if (readyNodes.has(name)) {
+      printSuccess(`Núcleo de Lavalink "${name}" reconectado.`);
+      return;
+    }
+    readyNodes.add(name);
+    printSuccess(`Núcleo de Lavalink "${name}" listo.`);
+  });
+
+  // Mismo problema con los errores: si Lavalink devuelve 502 una y otra vez,
+  // un mensaje idéntico se repite en bucle. Se muestra el primero y después
+  // se silencia el mismo mensaje por un minuto (el nodo sigue reintentando
+  // igual: esto es solo ruido de consola, no cambia el comportamiento).
+  const ERROR_LOG_INTERVAL_MS = 60_000;
+  const lastErrorLog = new Map(); // nombre del nodo -> { mensaje, timestamp }
+  manager.shoukaku.on('error', (name, error) => {
+    const message = String(error?.message || error);
+    const now = Date.now();
+    const last = lastErrorLog.get(name);
+
+    if (last && last.message === message && now - last.timestamp < ERROR_LOG_INTERVAL_MS) return;
+
+    lastErrorLog.set(name, { message, timestamp: now });
+    printError(`Núcleo de Lavalink "${name}": ${message}`);
+  });
 
   client.music = manager;
   return manager;

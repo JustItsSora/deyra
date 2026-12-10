@@ -85,7 +85,17 @@ function startGiveawayJob(client) {
 }
 
 async function endGiveaway(client, giveaway) {
-    const entrants = JSON.parse(giveaway.entrants || '[]');
+    // La columna es TEXT con JSON: una fila corrupta hacía que JSON.parse
+    // tirara, el giveaway quedara sin terminar y el job lo reintentara cada
+    // 15 segundos para siempre. Con el parseo protegido, un sorteo dañado
+    // termina igual (sin participantes válidos) en vez de quedar en bucle.
+    let entrants = [];
+    try {
+        const parsed = JSON.parse(giveaway.entrants || '[]');
+        if (Array.isArray(parsed)) entrants = parsed;
+    } catch {
+        console.error(`[jobs] Giveaway ${giveaway.id} tenía "entrants" corrupto; se finaliza sin participantes válidos.`);
+    }
     const winners = pickWinners(entrants, giveaway.winnerCount);
 
     giveaway.ended = true;

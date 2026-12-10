@@ -65,6 +65,18 @@ async function handleSlashCommand(interaction, client) {
         return interaction.reply({ content: 'No puedes usar este bot. Has sido bloqueado por el equipo del bot.', flags: MessageFlags.Ephemeral}).catch(() => {});
     }
 
+    // Casi todos los comandos guardan configuración por servidor (ctx.guild.id
+    // en la DB). En un DM `interaction.guild` es null y el comando explotaba
+    // con "Cannot read properties of null (reading 'id')" recién adentro de
+    // execute. Se corta acá, con un mensaje claro. Un comando que sí tenga
+    // sentido en DM se marca con `allowDm: true`.
+    if (!interaction.guild && !command.allowDm) {
+        return interaction.reply({
+            content: 'Este comando solo se puede usar dentro de un servidor.',
+            flags: MessageFlags.Ephemeral,
+        }).catch(() => {});
+    }
+
     const userId = interaction.user.id;
     const remaining = cooldown.check(command.data.name, userId, command.cooldownMs || config.DEFAULT_COOLDOWN_MS);
     if (remaining > 0) {

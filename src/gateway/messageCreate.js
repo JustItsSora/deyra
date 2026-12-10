@@ -9,6 +9,8 @@ const cooldown = require('../lib/cooldown');
 const { errorPanel } = require('../lib/panel');
 const { errorReport } = require('../lib/errorReport');
 const { suggest } = require('../lib/commandSuggest');
+const { isOwner, permissionName } = require('../lib/permissions');
+const { PermissionsBitField } = require('discord.js');
 const { Afk, StickyMessage, GuildConfig } = require('../data/models');
 
 module.exports = {
@@ -108,6 +110,20 @@ async function handlePrefixCommand(message, client) {
     // El comando existe pero no está habilitado fuera de servidores.
     if (!message.guild && !command.allowDm) {
         return message.reply('Este comando solo se puede usar dentro de un servidor.').catch(() => {});
+    }
+
+    // setDefaultMemberPermissions solo lo aplica Discord a los slash commands:
+    // por prefijo no protege nada. Sin esto, cualquier miembro podía correr
+    // comandos de configuración/moderación escribiendo el prefijo (ver
+    // lib/permissions.js, que documenta la misma regla).
+    const requiredPerms = command.data?.default_member_permissions;
+    if (requiredPerms && !isOwner(message.author.id)) {
+        const needed = new PermissionsBitField(BigInt(requiredPerms));
+        if (!message.member?.permissions.has(needed)) {
+            return message.reply(
+                `Necesitás el permiso **${permissionName(needed)}** para usar \`${prefix}${commandName}\`.`,
+            ).catch(() => {});
+        }
     }
 
     const userId = message.author.id;

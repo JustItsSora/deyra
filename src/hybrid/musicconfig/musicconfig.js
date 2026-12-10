@@ -66,7 +66,7 @@ module.exports = {
             .setDescription('Vuelve todo a los valores por defecto de Deyra')),
 
     name: 'musicconfig',
-    aliases: ['musiccfg', 'configmusica', 'mc'],
+    aliases: ['musiccfg', 'configmusica'],
     category: 'configuración',
 
     async execute(ctx, args = []) {

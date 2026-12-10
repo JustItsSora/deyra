@@ -9,7 +9,7 @@ module.exports = {
         .addNumberOption(o => o.setName('metros').setDescription('Cantidad en metros').setRequired(true)),
 
     name: 'feet',
-    aliases: ['pies'],
+    aliases: ['metrosapies'],
     category: 'utilidad',
     cooldownMs: 2000,
 

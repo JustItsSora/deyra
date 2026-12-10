@@ -116,3 +116,15 @@ export function inviteUrl(guildId?: string): string | null {
   if (guildId) params.set('guild_id', guildId);
   return `https://discord.com/oauth2/authorize?${params.toString()}`;
 }
+
+/**
+ * Instalación de usuario (sin bot): habilita los comandos en DMs y grupos.
+ * Es lo que hace posibles los contextos BOT_DM y PRIVATE_CHANNEL, y no
+ * requiere invitar el bot a ningún servidor.
+ */
+export function userInstallUrl(): string | null {
+  const clientId = process.env.DISCORD_CLIENT_ID;
+  if (!clientId) return null;
+  const params = new URLSearchParams({ client_id: clientId, scope: 'applications.commands', integration_type: '1' });
+  return `https://discord.com/oauth2/authorize?${params.toString()}`;
+}

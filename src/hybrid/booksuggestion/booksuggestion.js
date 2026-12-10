@@ -10,7 +10,7 @@ module.exports = {
         .setDescription('Sugiere un libro aleatorio para leer'),
 
     name: 'booksuggestion',
-    aliases: ['libro'],
+    aliases: ['sugerenciadelibro'],
     category: 'diversión',
     cooldownMs: 2000,
 

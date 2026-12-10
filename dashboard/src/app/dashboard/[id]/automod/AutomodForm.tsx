@@ -111,7 +111,7 @@ export default function AutomodForm({
           <p className="panel-desc">Filtros aplicados a mensajes y ediciones.</p></div></div>
         <div className={`panel-body${!state.enabled ? ' panel-muted' : ''}`}>
           {toggleRow('antiInvite', 'Anti-invitaciones', 'Elimina enlaces de discord.gg, discord.com/invite, dsc.gg e invite.gg.')}
-          {toggleRow('antiLink', 'Anti-enlaces', 'Elimina enlaces HTTP/HTTPS salvo los dominios de tu lista blanca.')}
+          {toggleRow('antiLink', 'Anti-enlaces', 'Elimina enlaces HTTP/HTTPS salvo los dominios de tu lista blanca. Los enlaces de estafa conocidos (Nitro/Steam falsos) se bloquean siempre, aunque el dominio esté permitido.')}
           {toggleRow('antiSpam', 'Anti-spam', 'Ráfagas de mensajes o mismo contenido repetido. Ver ajustes finos.')}
           {toggleRow('antiMention', 'Anti-menciones masivas', 'Cuenta usuarios + roles + @everyone/@here.')}
           {toggleRow('antiCaps', 'Anti-mayúsculas', 'Mensajes con demasiadas mayúsculas sostenidas.')}

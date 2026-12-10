@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { reply, isSlash } = require('../../lib/reply');
 const { infoPanel, errorPanel } = require('../../lib/panel');
 const { Warn } = require('../../data/models');
@@ -7,6 +7,7 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('warnreason')
         .setDescription('Muestra los detalles de una advertencia por su ID')
+        .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers)
         .addIntegerOption(o => o.setName('id').setDescription('ID de la advertencia').setRequired(true)),
 
     name: 'warnreason',

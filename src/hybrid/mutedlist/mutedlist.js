@@ -1,11 +1,12 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { reply } = require('../../lib/reply');
 const { infoPanel } = require('../../lib/panel');
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('mutedlist')
-        .setDescription('Lista los miembros actualmente silenciados (timeout activo)'),
+        .setDescription('Lista los miembros actualmente silenciados (timeout activo)')
+        .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
 
     name: 'mutedlist',
     aliases: ['silenciados'],

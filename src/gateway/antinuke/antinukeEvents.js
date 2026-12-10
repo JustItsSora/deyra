@@ -23,9 +23,14 @@ const { emoji } = require('../../lib/emojis');
 // nuke; recolorear un rol no).
 const WATCHED = new Map([
     [AuditLogEvent.ChannelDelete, 'Canal borrado'],
+    [AuditLogEvent.ChannelCreate, 'Canal creado en masa'],
     [AuditLogEvent.RoleDelete, 'Rol borrado'],
     [AuditLogEvent.RoleCreate, 'Rol creado'],
     [AuditLogEvent.MemberBanAdd, 'Usuario baneado'],
+    [AuditLogEvent.MemberKick, 'Usuario expulsado'],
+    [AuditLogEvent.MemberPrune, 'Miembros podados'],
+    [AuditLogEvent.EmojiDelete, 'Emoji borrado'],
+    [AuditLogEvent.StickerDelete, 'Sticker borrado'],
     [AuditLogEvent.WebhookCreate, 'Webhook creado'],
     [AuditLogEvent.BotAdd, 'Bot añadido'],
 ]);

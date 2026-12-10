@@ -23,6 +23,14 @@ const aiMod = require('../../lib/aiModeration');
 
 const INVITE_REGEX = /(discord(app)?\.(gg|io|me|li)|discord\.com\/invite|dsc\.gg|invite\.gg)\/[\w-]+/i;
 const LINK_REGEX = /https?:\/\/[^\s]+/gi;
+const HAS_LINK = /https?:\/\//i;
+
+// Firmas de estafa/phishing clásicas (Nitro falso, Steam falso, robux, skins).
+// Se bloquean SIEMPRE que antiLink esté activo, incluso si el dominio está en
+// la allowlist: nadie quiere allowlistear un sitio de scam, y los atacantes
+// rotan dominios justamente para colarse. Solo aplica si el mensaje tiene un
+// link, para no castigar la palabra "nitro" en una conversación normal.
+const SCAM_REGEX = /(discord[-_. ]?nitro|nitro[-_. ]?gift|free[-_. ]?nitro|steam[-_. ]?(gift|nitro)|gift[-_. ]?steam|discord[-_. ]?gift|free[-_. ]?robux|robux[-_. ]?gene?rator|csgo[-_. ]?(skin|drop)|free[-_. ]?skin)/i;
 
 // Ventanas de spam en memoria: `${guildId}:${userId}` -> [{ t, hash }]
 const spamTracker = new Map();
@@ -92,6 +100,8 @@ async function scanMessage(message, { edited }) {
 
     if (config.antiInvite && INVITE_REGEX.test(message.content)) {
         violation = 'Enlace de invitación de Discord';
+    } else if (config.antiLink && HAS_LINK.test(message.content) && SCAM_REGEX.test(message.content)) {
+        violation = 'Enlace sospechoso (posible estafa)';
     } else if (config.antiLink && hasDisallowedLink(message.content, JSON.parse(config.linkAllowlist || '[]'))) {
         violation = 'Enlace no permitido';
     } else if (config.antiMention) {

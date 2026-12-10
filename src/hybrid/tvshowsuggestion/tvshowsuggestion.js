@@ -10,7 +10,7 @@ module.exports = {
         .setDescription('Sugiere una serie aleatoria para ver'),
 
     name: 'tvshowsuggestion',
-    aliases: ['serie'],
+    aliases: ['sugerenciadeserie'],
     category: 'diversión',
     cooldownMs: 2000,
 

@@ -17,7 +17,7 @@ module.exports = {
         .addStringOption(o => o.setName('nombre').setDescription('Nombre o número del Pokémon').setRequired(true)),
 
     name: 'pokemon',
-    aliases: ['poke'],
+    aliases: [],
     category: 'diversión',
     cooldownMs: 2000,
 

@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { ChevronRight, ShieldAlert, ServerCrash, Wand2 } from 'lucide-react';
+import { ChevronRight, ShieldAlert, ServerCrash, Wand2, UserRoundPlus } from 'lucide-react';
 import { getSession } from '@/lib/auth';
 import { getAdministeredGuilds } from '@/lib/guilds';
-import { inviteUrl, guildIconUrl } from '@/lib/discord';
+import { inviteUrl, guildIconUrl, userInstallUrl } from '@/lib/discord';
 import GuildIcon from '@/components/GuildIcon';
 import EmptyState from '@/components/EmptyState';
 import PageHead from '@/components/PageHead';
@@ -29,6 +29,7 @@ export default async function DashboardHome() {
   const guilds = result.status === 'ok' ? result.guilds : [];
   const present = guilds.filter((g) => g.botPresent);
   const missing = guilds.filter((g) => !g.botPresent);
+  const userInstall = userInstallUrl();
 
   return (
     <main className="content" style={{ paddingTop: 28 }}>
@@ -77,6 +78,19 @@ export default async function DashboardHome() {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {userInstall && (
+        <section className="section-block" aria-label="Instalar en mi cuenta">
+          <h2>¿Quieres usar Deyra en tus DMs y grupos?</h2>
+          <p style={{ marginTop: 6 }}>
+            Instálala en tu cuenta y sus comandos aparecerán también en el DM con el bot y en los grupos donde estés.
+            No hace falta invitar el bot a ningún servidor.
+          </p>
+          <a className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} href={userInstall} target="_blank" rel="noreferrer">
+            <UserRoundPlus size={13} aria-hidden="true" /> Instalar en mi cuenta
+          </a>
         </section>
       )}
     </main>

@@ -63,7 +63,7 @@ module.exports = {
             .setRequired(true)),
 
     name: 'animeinfo',
-    aliases: ['anime', 'aniinfo'],
+    aliases: ['aniinfo'],
     category: 'diversión',
     cooldownMs: 5000,
 

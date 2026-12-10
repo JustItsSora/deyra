@@ -10,7 +10,7 @@ module.exports = {
         .setDescription('Genera una categoría aleatoria para el juego "Basta" / "Stop"'),
 
     name: 'categorygame',
-    aliases: ['basta', 'stop'],
+    aliases: ['basta'],
     category: 'diversión',
     cooldownMs: 2000,
 

@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('discord.js');
+const { SlashCommandBuilder, PermissionFlagsBits } = require('discord.js');
 const { reply } = require('../../lib/reply');
 const { infoPanel } = require('../../lib/panel');
 const { Warn } = require('../../data/models');
@@ -6,7 +6,8 @@ const { Warn } = require('../../data/models');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('warncount')
-        .setDescription('Muestra el total de advertencias registradas en el servidor'),
+        .setDescription('Muestra el total de advertencias registradas en el servidor')
+        .setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers),
 
     name: 'warncount',
     aliases: [],

@@ -8,11 +8,11 @@ const { emoji } = require('../../lib/emojis');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('setup')
-        .setDescription('[Owner] Configura automáticamente el servidor Silent Maid (roles, canales y permisos)')
+        .setDescription('[Owner] Limpia el servidor y configura automáticamente Silent Maid')
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .addSubcommand(sub =>
             sub.setName('silentmaid')
-               .setDescription('Crea y configura exactamente la estructura limpia y aesthetic de Silent Maid')
+               .setDescription('Borra todos los canales/categorías actuales y crea la estructura aesthetic limpia de Silent Maid')
         ),
 
     name: 'setup',
@@ -44,11 +44,17 @@ module.exports = {
         if (isSlashCmd) {
             await ctx.deferReply({ flags: MessageFlags.Ephemeral });
         } else {
-            await ctx.reply('⏳ Configurando la estructura aesthetic limpia de **Silent Maid**...');
+            await ctx.reply('⏳ Limpiando servidor y configurando la estructura aesthetic de **Silent Maid**...');
         }
 
         try {
-            // 1. Roles aesthetics (símbolo y nombre limpio)
+            // 1. Borrar todos los canales y categorías existentes en el servidor
+            const channels = await guild.channels.fetch();
+            for (const [, channel] of channels) {
+                await channel.delete().catch(() => {});
+            }
+
+            // 2. Roles aesthetics (símbolo y nombre limpio)
             const rolesData = [
                 { name: '✦', color: 0xFFFFFF, hoist: true },
                 { name: '✧', color: 0xCCCCCC, hoist: true },
@@ -56,23 +62,21 @@ module.exports = {
                 { name: '✪', color: 0x999999, hoist: true }
             ];
 
-            const createdRoles = {};
             for (const rData of rolesData) {
                 let role = guild.roles.cache.find(r => r.name === rData.name);
                 if (!role) {
-                    role = await guild.roles.create({
+                    await guild.roles.create({
                         name: rData.name,
                         color: rData.color,
                         hoist: rData.hoist,
                         reason: 'Silent Maid Setup - Aesthetic Roles'
-                    });
+                    }).catch(() => {});
                 }
-                createdRoles[rData.name] = role;
             }
 
             const everyoneRole = guild.roles.everyone;
 
-            // 2. Estructura exacta basada en tus capturas de referencia (con guiones limpios y sin emojis coloridos)
+            // 3. Estructura exacta basada en tus capturas de referencia (con guiones limpios y permisos de solo lectura)
             const structure = [
                 {
                     name: '· important',
@@ -156,15 +160,15 @@ module.exports = {
             }
 
             const panel = buildPanel({
-                title: `${emoji('YES')} Silent Maid Reconfigurado`,
-                description: 'Se ha recreado la estructura con nombres limpios y minimalistas (aesthetic con símbolos puros) y permisos de solo lectura aplicados en las categorías correspondientes.',
+                title: `${emoji('YES')} Silent Maid Rehecho con Éxito`,
+                description: 'Se limpió todo el servidor anterior y se creó la estructura aesthetic limpia con permisos de solo lectura configurados.',
                 tone: 'success'
             });
 
             return reply(ctx, panel);
         } catch (err) {
             console.error('[setup silentmaid] Error:', err);
-            return reply(ctx, { ...errorPanel('Error en Setup', `Ocurrió un error al configurar: ${err.message}`), ephemeral: true });
+            return reply(ctx, { ...errorPanel('Error en Setup', `Ocurrió un error al recrear: ${err.message}`), ephemeral: true });
         }
     }
 };

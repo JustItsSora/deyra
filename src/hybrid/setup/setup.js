@@ -1,7 +1,7 @@
 // src/hybrid/setup/setup.js
 const { SlashCommandBuilder, PermissionFlagsBits, ChannelType, MessageFlags } = require('discord.js');
 const { reply, isSlash, getUserId } = require('../../lib/reply');
-const { successPanel, errorPanel, buildPanel } = require('../../lib/panel');
+const { errorPanel, buildPanel } = require('../../lib/panel');
 const { isOwner } = require('../../lib/permissions');
 const { emoji } = require('../../lib/emojis');
 
@@ -12,7 +12,7 @@ module.exports = {
         .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
         .addSubcommand(sub =>
             sub.setName('silentmaid')
-               .setDescription('Crea toda la estructura de canales y roles aesthetics para Silent Maid')
+               .setDescription('Crea y configura exactamente la estructura limpia y aesthetic de Silent Maid')
         ),
 
     name: 'setup',
@@ -37,7 +37,6 @@ module.exports = {
             return reply(ctx, { ...errorPanel('Error', 'Este comando solo se puede usar en un servidor.'), ephemeral: true });
         }
 
-        // Check bot permissions
         if (!guild.members.me.permissions.has(PermissionFlagsBits.ManageChannels) || !guild.members.me.permissions.has(PermissionFlagsBits.ManageRoles)) {
             return reply(ctx, { ...errorPanel('Faltan permisos', 'Necesito los permisos **Gestionar Canales** y **Gestionar Roles** para realizar el setup.'), ephemeral: true });
         }
@@ -45,16 +44,16 @@ module.exports = {
         if (isSlashCmd) {
             await ctx.deferReply({ flags: MessageFlags.Ephemeral });
         } else {
-            await ctx.reply('⏳ Iniciando configuración automática de **Silent Maid**...');
+            await ctx.reply('⏳ Configurando la estructura aesthetic limpia de **Silent Maid**...');
         }
 
         try {
-            // 1. Create Aesthetic Roles
+            // 1. Roles aesthetics (símbolo y nombre limpio)
             const rolesData = [
-                { name: '✦ Owner', color: 0xFFFFFF, hoist: true },
-                { name: '✧ Admin', color: 0xCCCCCC, hoist: true },
-                { name: '★ Bots', color: 0x5865F2, hoist: true },
-                { name: '✪ Member', color: 0x999999, hoist: true }
+                { name: '✦', color: 0xFFFFFF, hoist: true },
+                { name: '✧', color: 0xCCCCCC, hoist: true },
+                { name: '★', color: 0x5865F2, hoist: true },
+                { name: '✪', color: 0x999999, hoist: true }
             ];
 
             const createdRoles = {};
@@ -73,81 +72,77 @@ module.exports = {
 
             const everyoneRole = guild.roles.everyone;
 
-            // 2. Categories & Channels Structure
+            // 2. Estructura exacta basada en tus capturas de referencia (con guiones limpios y sin emojis coloridos)
             const structure = [
                 {
                     name: '· important',
                     type: ChannelType.GuildCategory,
-                    permissionOverwrites: [
-                        { id: everyoneRole.id, deny: [PermissionFlagsBits.SendMessages], allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
-                    ],
+                    readOnly: true,
                     channels: [
-                        { name: '📌 · welcome', type: ChannelType.GuildText },
-                        { name: '📢 · avisos', type: ChannelType.GuildText },
-                        { name: '🎄 · natal', type: ChannelType.GuildText },
-                        { name: '🎟️ · ticket', type: ChannelType.GuildText }
+                        { name: '· welcome', type: ChannelType.GuildText },
+                        { name: '· avisos', type: ChannelType.GuildText },
+                        { name: '· natal', type: ChannelType.GuildText },
+                        { name: '· ticket', type: ChannelType.GuildText }
                     ]
                 },
                 {
                     name: '· interaction',
                     type: ChannelType.GuildCategory,
-                    permissionOverwrites: [],
+                    readOnly: false,
                     channels: [
-                        { name: '💬 · chat', type: ChannelType.GuildText },
-                        { name: '🛠️ · cmd', type: ChannelType.GuildText },
-                        { name: '🪙 · coin', type: ChannelType.GuildText },
-                        { name: '🖼️ · mudae', type: ChannelType.GuildText },
-                        { name: '⭐ · rankcall', type: ChannelType.GuildText }
+                        { name: '· chat', type: ChannelType.GuildText },
+                        { name: '· cmd', type: ChannelType.GuildText },
+                        { name: '· coin', type: ChannelType.GuildText },
+                        { name: '· mudae', type: ChannelType.GuildText },
+                        { name: '· rankcall', type: ChannelType.GuildText }
                     ]
                 },
                 {
                     name: '· utility',
                     type: ChannelType.GuildCategory,
-                    permissionOverwrites: [
-                        { id: everyoneRole.id, deny: [PermissionFlagsBits.SendMessages], allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
-                    ],
+                    readOnly: true,
                     channels: [
-                        { name: '🖱️ · cursores', type: ChannelType.GuildText },
-                        { name: '🖼️ · wallpapers', type: ChannelType.GuildText },
-                        { name: '🧹 · clean', type: ChannelType.GuildText },
-                        { name: '⚡ · live-optimizer', type: ChannelType.GuildText },
-                        { name: '⚡ · otimização-w10', type: ChannelType.GuildText },
-                        { name: '⚡ · otimização-w11', type: ChannelType.GuildText }
+                        { name: '· cursores', type: ChannelType.GuildText },
+                        { name: '· wallpapers', type: ChannelType.GuildText },
+                        { name: '· clean', type: ChannelType.GuildText },
+                        { name: '· live-optimizer', type: ChannelType.GuildText },
+                        { name: '· otimização-w10', type: ChannelType.GuildText },
+                        { name: '· otimização-w11', type: ChannelType.GuildText }
                     ]
                 },
                 {
                     name: '· valorant',
                     type: ChannelType.GuildCategory,
-                    permissionOverwrites: [
-                        { id: everyoneRole.id, deny: [PermissionFlagsBits.SendMessages], allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
-                    ],
+                    readOnly: true,
                     channels: [
-                        { name: '⌨️ · config', type: ChannelType.GuildText },
-                        { name: '🖱️ · sensi', type: ChannelType.GuildText },
-                        { name: '🎯 · crosshair', type: ChannelType.GuildText },
-                        { name: '👔 · outfits', type: ChannelType.GuildText }
+                        { name: '· config', type: ChannelType.GuildText },
+                        { name: '· sensi', type: ChannelType.GuildText },
+                        { name: '· crosshair', type: ChannelType.GuildText },
+                        { name: '· outfits', type: ChannelType.GuildText }
                     ]
                 },
                 {
                     name: '· discord',
                     type: ChannelType.GuildCategory,
-                    permissionOverwrites: [
-                        { id: everyoneRole.id, deny: [PermissionFlagsBits.SendMessages], allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
-                    ],
+                    readOnly: true,
                     channels: [
-                        { name: '🖼️ · pfp', type: ChannelType.GuildText },
-                        { name: '⚙️ · plugins', type: ChannelType.GuildText },
-                        { name: '🏆 · badges', type: ChannelType.GuildText },
-                        { name: '🔄 · usernames', type: ChannelType.GuildText }
+                        { name: '· pfp', type: ChannelType.GuildText },
+                        { name: '· plugins', type: ChannelType.GuildText },
+                        { name: '· badges', type: ChannelType.GuildText },
+                        { name: '· usernames', type: ChannelType.GuildText }
                     ]
                 }
             ];
 
             for (const catData of structure) {
+                const overwrites = catData.readOnly ? [
+                    { id: everyoneRole.id, deny: [PermissionFlagsBits.SendMessages], allow: [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory] }
+                ] : [];
+
                 const category = await guild.channels.create({
                     name: catData.name,
                     type: ChannelType.GuildCategory,
-                    permissionOverwrites: catData.permissionOverwrites
+                    permissionOverwrites: overwrites
                 });
 
                 for (const chData of catData.channels) {
@@ -155,21 +150,21 @@ module.exports = {
                         name: chData.name,
                         type: chData.type,
                         parent: category.id,
-                        permissionOverwrites: catData.permissionOverwrites
+                        permissionOverwrites: overwrites
                     });
                 }
             }
 
             const panel = buildPanel({
-                title: `${emoji('YES')} Silent Maid Configurado`,
-                description: 'Se ha completado exitosamente la creación de roles aesthetics, categorías y canales con sus permisos configurados (incluyendo canales de utilidad y valorant de solo lectura para miembros).',
+                title: `${emoji('YES')} Silent Maid Reconfigurado`,
+                description: 'Se ha recreado la estructura con nombres limpios y minimalistas (aesthetic con símbolos puros) y permisos de solo lectura aplicados en las categorías correspondientes.',
                 tone: 'success'
             });
 
             return reply(ctx, panel);
         } catch (err) {
             console.error('[setup silentmaid] Error:', err);
-            return reply(ctx, { ...errorPanel('Error en Setup', `Ocurrió un error al crear la estructura: ${err.message}`), ephemeral: true });
+            return reply(ctx, { ...errorPanel('Error en Setup', `Ocurrió un error al configurar: ${err.message}`), ephemeral: true });
         }
     }
 };
